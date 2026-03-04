@@ -1,0 +1,39 @@
+const express = require("express");
+const cors = require("cors");
+const mercadopago = require("mercadopago");
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+mercadopago.configure({
+  access_token: process.env.MP_ACCESS_TOKEN,
+});
+
+app.post("/create_preference", async (req, res) => {
+  try {
+    const { items, payer } = req.body;
+
+    const preference = {
+      items: items.map((item) => ({
+        title: item.name,
+        unit_price: Number(item.price),
+        quantity: 1,
+        currency_id: "BRL",
+      })),
+      payer: {
+        name: payer.nome,
+        email: payer.email,
+      },
+      auto_return: "approved",
+    };
+
+    const response = await mercadopago.preferences.create(preference);
+    res.json({ init_point: response.body.init_point });
+  } catch (error) {
+    res.status(500).json({ error: "Erro ao criar pagamento" });
+  }
+});
+
+const PORT = process.env.PORT || 10000;
+app.listen(PORT, () => console.log("Servidor rodando"));
